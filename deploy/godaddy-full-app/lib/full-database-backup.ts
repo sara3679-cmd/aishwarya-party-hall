@@ -4,6 +4,10 @@ export type DatabaseSnapshot = { tables: DatabaseTableBackup[]; sequences: { nam
 export type RestoreCommand = { sql: string; values: DatabaseValue[] };
 const environmentSpecificTables = new Set(['offline_sync_backups']);
 const generatedColumns = new Map([['bookings', new Set(['active_slot_key'])]]);
+// Older booking backups predate these fields. Keep unknown schema changes blocked.
+const bookingDefaults: Record<string, DatabaseValue> = {
+ comment: '', mobile2: '', address: '', cctv_password: '', payment_history: '[]',
+};
 
 function portableColumns(tableName: string, columns: string[]) {
  const generated = generatedColumns.get(tableName);
@@ -42,11 +46,13 @@ export function restoreCommands(snapshot: DatabaseSnapshot, current: {name:strin
   const columns = schema.get(table.name);
   const backupColumns = portableColumns(table.name, table.columns);
   const targetColumns = columns && portableColumns(table.name, columns);
-  if (!targetColumns || targetColumns.length !== backupColumns.length || backupColumns.some(c=>!targetColumns.includes(c))) throw new Error(`Database structure differs for ${table.name}. Use the matching website version to restore this backup.`);
+  const missing = targetColumns?.filter(c => !backupColumns.includes(c)) ?? [];
+  const compatible = table.name === 'bookings' && missing.every(c => Object.hasOwn(bookingDefaults, c));
+  if (!targetColumns || backupColumns.some(c=>!targetColumns.includes(c)) || (missing.length > 0 && !compatible)) throw new Error(`Database structure differs for ${table.name}. Use the matching website version to restore this backup.`);
  }
  const portableTables = restorableTables.map(table => {
-  const columns = portableColumns(table.name, table.columns);
-  return { ...table, columns, rows: table.rows.map(row => Object.fromEntries(columns.map(column => [column, row[column]]))) };
+  const columns = portableColumns(table.name, schema.get(table.name)!);
+  return { ...table, columns, rows: table.rows.map(row => Object.fromEntries(columns.map(column => [column, Object.hasOwn(row, column) ? row[column] : bookingDefaults[column]]))) };
  });
  const commands:RestoreCommand[] = portableTables.map(table=>({sql:`DELETE FROM ${quoteIdentifier(table.name)}`,values:[]}));
  for (const table of portableTables) for (const row of table.rows) {

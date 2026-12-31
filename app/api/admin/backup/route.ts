@@ -1,4 +1,5 @@
 import { photographyStore } from "../../../../lib/photography-store";
+import { catalogChunkReference, catalogChunkTable, catalogNames, prepareD1CatalogSnapshot } from "../../../../lib/catalog-chunks";
 import { applicationTable, quoteIdentifier, restoreCommands, validSnapshot, type DatabaseSnapshot } from "../../../../lib/full-database-backup";
 import { asc } from "drizzle-orm";
 import { ensureStaffMobileColumn, ensureOrderAdditionsTable, ensureBookingCctvPasswordColumn, ensureExpenseOrderColumn, staffRentStore, getDb } from "../../../../db";
@@ -88,14 +89,28 @@ async function databaseSchema(): Promise<{name:string;columns:string[]}[]> {
  return Promise.all(names.map(async (name:string)=>{const info=await env.DB.prepare(`PRAGMA table_info(${quoteIdentifier(name)})`).all<{name:string}>();return {name,columns:(info.results ?? []).map((column:{name:string})=>column.name)};}));
 }
 async function exportDatabaseSnapshot(): Promise<DatabaseSnapshot> {
- const schema=await databaseSchema();
+ const schema=(await databaseSchema()).filter(table=>table.name!==catalogChunkTable);
  const queries=schema.map(table=>env.DB.prepare(`SELECT * FROM ${quoteIdentifier(table.name)}`));
+ queries.push(env.DB.prepare(`SELECT token,part,content FROM ${catalogChunkTable} ORDER BY token,part`));
  queries.push(env.DB.prepare("SELECT name,seq FROM sqlite_sequence ORDER BY name"));
  const results=await env.DB.batch(queries);
- return {tables:schema.map((table,index)=>({...table,rows:results[index].results as DatabaseSnapshot['tables'][number]['rows']})),sequences:(results[schema.length].results as DatabaseSnapshot['sequences']).filter(row=>schema.some(table=>table.name===row.name))};
+ const chunks=results[schema.length].results as {token:string;part:number;content:string}[];
+ const tables=schema.map((table,index)=>{
+  const rows=results[index].results as DatabaseSnapshot['tables'][number]['rows'];
+  if (!catalogNames.has(table.name)) return {...table,rows};
+  return {...table,rows:rows.map(row=>{
+   const ref=typeof row.payload==='string' ? catalogChunkReference(row.payload) : null;
+   if (!ref) return row;
+   const parts=chunks.filter(chunk=>chunk.token===ref.token);
+   if (parts.length!==ref.count) throw new Error('Catalog backup is incomplete. Please retry.');
+   return {...row,payload:parts.map(part=>part.content).join('')};
+  })};
+ });
+ return {tables,sequences:(results[schema.length+1].results as DatabaseSnapshot['sequences']).filter(row=>schema.some(table=>table.name===row.name))};
 }
 async function restoreFullDatabase(snapshot:DatabaseSnapshot) {
  const schema=await databaseSchema();
+ snapshot=prepareD1CatalogSnapshot(snapshot);
  const revisions:Record<string,number>={};
  for(const name of ['staff_rent_records','decoration_catalog','photography_catalog']) {
   if(schema.some(table=>table.name===name)) {const row=await env.DB.prepare(`SELECT revision FROM ${quoteIdentifier(name)} WHERE id=1`).first<{revision:number}>();revisions[name]=row?.revision ?? 0;}
