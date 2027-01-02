@@ -1,7 +1,7 @@
 import { formatTime12Hour } from "./format-time";
 import { formatDate } from "./date-format";
 
-export type CustomerBillBooking = { location: string; bookingDate: string; startTime: string; endTime: string; billNo: string; functionName: string; customerName: string; mobile: string; mobile2?: string; address?: string; createdAt?: string; amount?: number; advanceReceived?: number };
+export type CustomerBillBooking = { location: string; bookingDate: string; startTime: string; endTime: string; billNo: string; functionName: string; customerName: string; mobile: string; mobile2?: string; address?: string; createdAt?: string; amount?: number; advanceReceived?: number; cctvPassword?: string };
 
 export function formatBookingAddedDate(createdAt?: string) {
   if (!createdAt) return "—";
@@ -60,6 +60,12 @@ export async function createCustomerBill(booking: CustomerBillBooking): Promise<
       ["End Time", formatTime12Hour(booking.endTime || "22:00")],
       ["Function", booking.functionName],
     ] },
+    ...(booking.location === "Padi" ? [{ title: "Live CCTV Access", fields: [
+      ["Temporary username", booking.billNo],
+      ["Temporary password", booking.cctvPassword || "Pending"],
+      ["Customer login", "www.aishwaryapartyhall.in/cctv"],
+      ["Access period", "Your booked event time only"],
+    ] }] : []),
   ];
   ctx.font = "28px Arial";
   const measuredGroups = groups.map(group => ({

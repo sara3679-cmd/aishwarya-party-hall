@@ -1,4 +1,4 @@
-import { index, int, json, mysqlEnum, mysqlTable, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+import { index, int, json, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 export const bookings = mysqlTable("bookings", {
   id: int("id").autoincrement().primaryKey(),
@@ -8,18 +8,21 @@ export const bookings = mysqlTable("bookings", {
   endTime: varchar("end_time", { length: 5 }).notNull(),
   billNo: varchar("bill_no", { length: 100 }).notNull().default(""),
   functionName: varchar("function_name", { length: 255 }).notNull(),
-  comment: varchar("booking_comment", { length: 1000 }).notNull().default(""),
+  comment: text("comment").notNull().default(""),
   customerName: varchar("customer_name", { length: 255 }).notNull(),
   mobile: varchar("mobile", { length: 64 }).notNull(),
   mobile2: varchar("mobile2", { length: 64 }).notNull().default(""),
   address: varchar("address", { length: 2000 }).notNull().default(""),
   amount: int("amount").notNull().default(0),
   advanceReceived: int("advance_received").notNull().default(0),
+  paymentHistory: text("payment_history"),
+  cctvPassword: varchar("cctv_password", { length: 32 }).notNull().default(""),
   status: mysqlEnum("status", ["confirmed", "cancelled"]).notNull().default("confirmed"),
   createdAt: timestamp("created_at", { mode: "string" }).notNull().defaultNow(),
 }, (table) => [
   index("bookings_location_date_idx").on(table.location, table.bookingDate),
-  uniqueIndex("bookings_exact_slot_idx").on(table.location, table.bookingDate, table.startTime, table.endTime),
+  // Runtime setup maintains a unique generated key for confirmed slots only;
+  // cancelled bookings remain available as history when the slot is rebooked.
 ]);
 
 export const expenses = mysqlTable("expenses", {
@@ -48,7 +51,8 @@ export const staffUsers = mysqlTable("staff_users", {
   username: varchar("username", { length: 30 }).notNull(),
   passwordHash: varchar("password_hash", { length: 64 }).notNull(),
   passwordSalt: varchar("password_salt", { length: 32 }).notNull(),
-  role: mysqlEnum("role", ["admin", "viewer"]).notNull(),
+  mobile: varchar("mobile", { length: 20 }).notNull().default(""),
+  role: mysqlEnum("role", ["admin", "viewer", "decorator", "photographer"]).notNull(),
   createdAt: timestamp("created_at", { mode: "string" }).notNull().defaultNow(),
 }, (table) => [uniqueIndex("staff_users_username_idx").on(table.username)]);
 

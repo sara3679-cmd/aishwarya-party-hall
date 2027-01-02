@@ -1,6 +1,6 @@
-export type StaffRole = "admin" | "viewer";
+export type StaffRole = "admin" | "viewer" | "decorator" | "photographer";
 import { eq } from "drizzle-orm";
-import { getDb } from "../db";
+import { ensureStaffMobileColumn, getDb } from "../db";
 import { staffUsers } from "../db/schema";
 import { hashPassword, safeEqual } from "./password-auth";
 
@@ -34,7 +34,7 @@ export function clearStaffCookie() {
   return `${COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
 }
 
-export async function getStaffSession(request: Request): Promise<StaffSession | null> {
+export async function getStaffSession(request: Request, allowPhotographer = false): Promise<StaffSession | null> {
   const cookie = request.headers.get("cookie") ?? "";
   const token = cookie.split(";").map((item) => item.trim()).find((item) => item.startsWith(`${COOKIE_NAME}=`))?.slice(COOKIE_NAME.length + 1);
   if (!token) return null;
@@ -43,7 +43,8 @@ export async function getStaffSession(request: Request): Promise<StaffSession | 
   try {
     const decoded = payload.replace(/-/g, "+").replace(/_/g, "/");
     const session = JSON.parse(atob(decoded)) as StaffSession;
-    if (session.expiresAt < Date.now() || !["admin", "viewer"].includes(session.role)) return null;
+    if (session.expiresAt < Date.now() || !["admin", "viewer", "decorator", "photographer"].includes(session.role)) return null;
+    if (session.role === "photographer" && !allowPhotographer) return {...session, role: "viewer"};
     return session;
   } catch { return null; }
 }
@@ -51,6 +52,7 @@ export async function getStaffSession(request: Request): Promise<StaffSession | 
 export async function validateCredentials(username: string, password: string): Promise<StaffSession | null> {
   if (username === process.env.ADMIN_USERNAME && password === process.env.ADMIN_PASSWORD) return { username, role: "admin", expiresAt: 0 };
   if (username === process.env.VIEWER_USERNAME && password === process.env.VIEWER_PASSWORD) return { username, role: "viewer", expiresAt: 0 };
+  await ensureStaffMobileColumn();
   const [user] = await getDb().select().from(staffUsers).where(eq(staffUsers.username, username)).limit(1);
   if (user && safeEqual(await hashPassword(password, user.passwordSalt), user.passwordHash)) return { username: user.username, role: user.role, expiresAt: 0 };
   return null;

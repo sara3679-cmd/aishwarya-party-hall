@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import FeaturedDecorations from "../components/FeaturedDecorations";
 import AvailabilityCalendar from "../components/AvailabilityCalendar";
 
 const MAPS = {
@@ -32,7 +33,7 @@ const galleries = {
     ["/images/korattur/hall-1.jpg", "Spacious Korattur party hall"],
     ["/images/korattur/hall-2.jpg", "Korattur hall interior"],
     ["/images/korattur/hall-3.jpg", "Air-conditioned Korattur hall"],
-    ["/images/korattur/dining-1.jpg", "Korattur dining hall"],
+    ["/images/korattur/dining-1.jpg", "Korattur screen-partitioned dining area"],
     ["/images/korattur/parking-1.jpg", "Covered parking facility"],
     ["/images/korattur/wash-area.jpg", "Hand wash area"],
   ],
@@ -72,11 +73,11 @@ export default function Home() {
         <nav className={menuOpen ? "open" : ""} aria-label="Main navigation">
           <a href="#about" onClick={() => setMenuOpen(false)}>About Us</a>
           <a href="#locations" onClick={() => setMenuOpen(false)}>Locations</a>
-          <a href="#gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
+          <a href="/photography" onClick={() => setMenuOpen(false)}>Photography</a><a href="/decorations" onClick={() => setMenuOpen(false)}>Stage Decorations</a><a href="#gallery" onClick={() => setMenuOpen(false)}>Gallery</a>
           <a href="/catering" onClick={() => setMenuOpen(false)}>Catering – SS Foods</a>
           <a href="#facilities" onClick={() => setMenuOpen(false)}>Facilities</a>
           <a href="#enquiry" onClick={() => setMenuOpen(false)}>Availability Calendar</a>
-          <a href="/admin" onClick={() => setMenuOpen(false)}>Admin</a>
+          <a href="/cctv" onClick={() => setMenuOpen(false)}>Live CCTV Login</a><a href="/admin" onClick={() => setMenuOpen(false)}>Admin</a>
         </nav>
         <a className="headerCta" href="#enquiry">Book a visit <span>→</span></a>
         <button className="menuButton" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "×" : "☰"}</button>
@@ -89,7 +90,7 @@ export default function Home() {
           <p className="kicker">Two venues · One warm welcome</p>
           <h1>Celebrate life’s<br/><em>beautiful moments.</em></h1>
           <p>Air-conditioned party halls in Padi and Korattur for birthdays, family functions, engagements and memorable gatherings.</p>
-          <div className="heroActions"><a className="goldButton" href="#locations">Explore our halls</a><a className="ghostButton" href="#enquiry">Check availability</a></div>
+          <div className="heroActions"><a className="goldButton" href="#enquiry">Availability Calendar</a><a className="ghostButton" href="#locations">Explore our halls</a></div>
         </div>
         <div className="heroLocations"><span>01 <b>Padi</b></span><span>02 <b>Korattur</b></span></div>
       </section>
@@ -102,8 +103,8 @@ export default function Home() {
       <section className="locations sectionPad" id="locations">
         <div className="sectionTitle"><div><p className="kicker light">Our locations</p><h2>Find your perfect<br/><em>celebration space.</em></h2></div><p>Both venues are ready for intimate functions, family celebrations and professional gatherings.</p></div>
         <div className="locationCards">
-          <article className="locationCard"><div className="locationPhoto"><img src="/images/padi/exterior.jpg" alt="Aishwarya Party Hall Padi exterior"/><span>PADI</span></div><div className="locationBody"><p className="cardLabel">Aishwarya Party Hall · Padi</p><h3>A warm, intimate hall<br/>for meaningful occasions.</h3><address className="venueAddress"><span className="addressPin" aria-hidden="true">●</span><span><b>Visit us in Padi</b>No. 11, Elango Nagar Main Road<br/>Officers Colony, Chennai – 600050</span></address><ul><li>Air-conditioned hall</li><li>Stage & separate dining</li><li>Music system & power backup</li></ul><div className="contactButtons"><a href="tel:+919884806618">Call 98848 06618</a><a href={MAPS.Padi} target="_blank" rel="noreferrer">Directions & reviews ↗</a></div><p className="secondPhone">Alternate: <a href="tel:+919884806629">98848 06629</a></p></div></article>
-          <article className="locationCard"><div className="locationPhoto"><img src="/images/korattur/exterior-1.jpg" alt="Aishwarya Party Hall Korattur exterior"/><span>KORATTUR</span></div><div className="locationBody"><p className="cardLabel">Aishwarya Party Hall · Korattur</p><h3>A spacious modern venue<br/>with convenient facilities.</h3><address className="venueAddress"><span className="addressPin" aria-hidden="true">●</span><span><b>Visit us in Korattur</b>322, Station Road<br/>Korattur, Chennai – 600080</span></address><ul><li>Air-conditioned main hall</li><li>Lift facility</li><li>Stage & dining area</li><li>Covered parking</li></ul><div className="contactButtons"><a href="tel:+919884806618">Call 98848 06618</a><a href={MAPS.Korattur} target="_blank" rel="noreferrer">Directions & reviews ↗</a></div><p className="secondPhone">Alternate: <a href="tel:+919884806608">98848 06608</a></p></div></article>
+          <article className="locationCard"><div className="locationPhoto"><img src="/images/padi/exterior.jpg" alt="Aishwarya Party Hall Padi exterior"/><span>PADI</span></div><div className="locationBody"><p className="cardLabel">Aishwarya Party Hall · Padi</p><h3>A warm, intimate hall<br/>for meaningful occasions.</h3><div className="hallPackage"><b>₹21,000</b><span>5-hour hall rental · 150–200 guests</span><strong>Stage decoration extra · Balance due 2 days before</strong></div><address className="venueAddress"><span className="addressPin" aria-hidden="true">●</span><span><b>Visit us in Padi</b>No. 11, Elango Nagar Main Road<br/>Officers Colony, Chennai – 600050</span></address><ul><li>Air-conditioned hall, stage & separate dining</li><li>Music system, power backup & dressing room</li><li>EB charges and cleaning included</li><li>Outside parking; outside catering allowed</li><li>₹5,000 non-refundable booking advance</li></ul><div className="contactButtons"><a href="tel:+919884806618">Call 98848 06618</a></div><a className="mapCard" href={MAPS.Padi} target="_blank" rel="noreferrer"><img src="/images/pamphlets/aishwarya-party-hall-padi-maps-qr.png" alt="QR code for Aishwarya Party Hall Padi directions"/><span><b>Find Padi on Google Maps</b><small>Scan the QR code for directions and reviews</small></span><i>↗</i></a><p className="secondPhone">Alternate: <a href="tel:+919884806629">98848 06629</a></p></div></article>
+          <article className="locationCard"><div className="locationPhoto"><img src="/images/korattur/exterior-1.jpg" alt="Aishwarya Party Hall Korattur exterior"/><span>KORATTUR</span></div><div className="locationBody"><p className="cardLabel">Aishwarya Party Hall · Korattur</p><h3>A spacious modern venue<br/>with convenient facilities.</h3><div className="hallPackage"><b>₹17,000</b><span>5-hour hall rental · up to 150 guests</span><strong><span>· EB ₹20 per unit</span><span>· Stage decoration extra</span><span>· 1-hour power backup available for ₹1,500</span></strong></div><address className="venueAddress"><span className="addressPin" aria-hidden="true">●</span><span><b>Visit us in Korattur</b>322, Station Road<br/>Korattur, Chennai – 600080</span></address><ul><li>Dining area within the hall, divided by a screen</li><li>Lift access, dressing room and cleaning</li><li>Covered and outside parking</li><li>Outside catering allowed</li><li>₹5,000 non-refundable booking advance</li></ul><div className="contactButtons"><a href="tel:+919884806618">Call 98848 06618</a></div><a className="mapCard" href={MAPS.Korattur} target="_blank" rel="noreferrer"><img src="/images/pamphlets/aishwarya-party-hall-korattur-maps-qr.png" alt="QR code for Aishwarya Party Hall Korattur directions"/><span><b>Find Korattur on Google Maps</b><small>Scan the QR code for directions and reviews</small></span><i>↗</i></a><p className="secondPhone">Alternate: <a href="tel:+919884806608">98848 06608</a></p></div></article>
         </div>
       </section>
 
@@ -117,7 +118,7 @@ export default function Home() {
         <div className="photoGrid">{galleries[gallery].map(([src, alt], index) => <button key={src} className={index === 0 ? "featurePhoto" : ""} onClick={() => setActiveImage(index)} aria-label={`Open ${alt}`}><img src={src} alt={alt} loading={index > 3 ? "lazy" : "eager"}/><span>View</span></button>)}</div>
       </section>
 
-      <section className="catering sectionPad" id="catering">
+      <section className="planning sectionPad"><div><p className="kicker">Decoration inspiration</p><h2>A stage for your<br/><em>special celebration.</em></h2><p>Explore birthday, baby shower, reception and other decoration designs for Padi and Korattur.</p><a className="maroonButton" href="/decorations">Browse Stage Decorations →</a></div><FeaturedDecorations /></section><section className="planning sectionPad"><div><p className="kicker">Capture your celebration</p><h2>Memories to<br/><em>keep forever.</em></h2><p>Browse photographer portfolios and packages for birthdays, baby showers, engagements and receptions at Padi and Korattur.</p><a className="maroonButton" href="/photography">Explore Photography →</a></div><div><h3>Find your photographer</h3><p>View sample work, compare coverage and inclusions, and enquire directly on WhatsApp with your event details.</p></div></section><section className="catering sectionPad" id="catering">
         <div className="cateringVisual"><img src="/images/brand/ssfoods-logo-official.jpg" alt="SS Foods Catering Service logo"/><div className="plate plateOne"/><div className="plate plateTwo"/></div>
         <div className="cateringCopy"><p className="kicker">Our catering partner</p><h2>Good food.<br/><em>Great memories.</em></h2><p>SS Foods Catering Service brings generous hospitality to your table with freshly prepared vegetarian and non-vegetarian menus for every kind of celebration.</p><div className="foodTypes"><span><b>VEG</b>Traditional favourites & custom menus</span><span><b>NON-VEG</b>Flavourful dishes made for your occasion</span></div><a className="maroonButton" href="/catering">Explore SS Foods Catering <span>→</span></a></div>
       </section>

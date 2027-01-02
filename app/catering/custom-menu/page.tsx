@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { menuImageLinks } from "../menu-images";
 import "./menu-builder.css";
 
 type Meal = "Breakfast" | "Lunch" | "Dinner";
 type FoodType = "Veg" | "Non-Veg";
-type Item = { id: string; name: string; category: string; meal: Meal[]; type: FoodType; sideDishes?: string[] };
+type Item = { id: string; name: string; category: string; meal: Meal[]; type: FoodType | "Veg / Non-Veg" | "Both"; rate?: string; sideDishes?: string[]; photoPath?: string };
 
 const menu: Item[] = [
   { id: "idli", name: "Idli with sambar and coconut chutney", category: "Main Course", meal: ["Breakfast"], type: "Veg", sideDishes: ["Vada", "Pongal", "Kesari"] },
@@ -68,7 +69,18 @@ const menu: Item[] = [
   { id: "egg-curry", name: "Egg curry", category: "Side Dish", meal: ["Lunch", "Dinner"], type: "Non-Veg" },
 ];
 
-const categories = ["Welcome Drink", "Sweet", "Starters", "Main Course", "Rice Items", "Side Dish", "Desserts", "Others"];
+const categories = ["Welcome Drinks", "Sweet", "Starters", "Main Course", "Gravy", "Rice Items", "Side Dish", "Desserts", "Others"];
+const categoryMatches = (itemCategory: string, category: string) => itemCategory === category || (category === "Welcome Drinks" && itemCategory === "Welcome Drink") || (category === "Rice Items" && itemCategory === "Rice Item");
+
+function menuImage(item: Item) {
+  if (item.photoPath) return item.photoPath;
+  const knownImage = menuImageLinks[item.name.trim().toLowerCase()];
+  if (knownImage) return knownImage;
+  if (item.category === "Sweet") return "/images/catering/menu/south-indian-sweets.png";
+  const dish = item.name.toLowerCase().replace(/[^a-z0-9]+/g, ",").replace(/^,|,$/g, "");
+  const lock = [...item.id].reduce((total, character) => total + character.charCodeAt(0), 0);
+  return `https://loremflickr.com/480/480/${dish},south-indian-food?lock=${lock}`;
+}
 
 export default function CustomCateringMenuPage() {
   const [meal, setMeal] = useState<Meal>("Breakfast");
@@ -77,8 +89,26 @@ export default function CustomCateringMenuPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [sideDishes, setSideDishes] = useState<Record<string, string[]>>({});
   const [message, setMessage] = useState("");
-  const items = useMemo(() => menu.filter(item => item.meal.includes(meal) && item.type === foodType), [meal, foodType]);
-  const chosen = useMemo(() => menu.filter(item => selected.includes(item.id)), [selected]);
+  const [databaseMenu, setDatabaseMenu] = useState<Item[]>(menu);
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  useEffect(() => {
+    const saved = localStorage.getItem("ss-foods-customer-menu-preferences");
+    if (saved) try {
+      const preferences = JSON.parse(saved);
+      if (["Breakfast", "Lunch", "Dinner"].includes(preferences.meal)) setMeal(preferences.meal);
+      if (["Veg", "Non-Veg"].includes(preferences.foodType)) setFoodType(preferences.foodType);
+      if (Number(preferences.guests) >= 50) setGuests(Number(preferences.guests));
+    } catch { /* Start with the default menu controls. */ }
+    setPreferencesReady(true);
+  }, []);
+  useEffect(() => { if (preferencesReady) localStorage.setItem("ss-foods-customer-menu-preferences", JSON.stringify({ meal, foodType, guests })); }, [preferencesReady, meal, foodType, guests]);
+  useEffect(() => { fetch(`/api/catering-menu?refresh=${Date.now()}`, { cache: "no-store" }).then(response => response.ok ? response.json() : []).then(rows => { if (Array.isArray(rows) && rows.length) setDatabaseMenu(rows); }).catch(() => setDatabaseMenu(menu)); }, []);
+  const items = useMemo(() => databaseMenu.filter(item => item.meal.includes(meal) && (item.type === foodType || item.type === "Veg / Non-Veg" || item.type === "Both")), [databaseMenu, meal, foodType]);
+  const chosen = useMemo(() => { const order = ["Welcome Drinks", "Welcome Drink", "Sweet", "Starters", "Main Course", "Gravy", "Rice Item", "Rice Items", "Side Dish", "Desserts", "Others"]; return databaseMenu.filter(item => selected.includes(item.id)).sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category) || a.name.localeCompare(b.name)); }, [databaseMenu, selected]);
+  const totalAmount = useMemo(() => chosen.reduce((total, item) => total + (Number(item.rate) || 0), 0), [chosen]);
+
+
+  const allPriced = chosen.length > 0 && chosen.every(item => Number(item.rate) > 0);
 
   function toggle(item: Item) {
     setSelected(current => current.includes(item.id) ? current.filter(id => id !== item.id) : [...current, item.id]);
@@ -96,12 +126,12 @@ export default function CustomCateringMenuPage() {
   return <main className="menuBuilder">
     <header><a href="/catering">← SS FOODS Catering</a><p>Customer menu builder</p><h1>Choose your <em>catering menu.</em></h1><span>Minimum order: 50 guests · Prices are shared after SS FOODS confirms your menu.</span></header>
     <section className="menuControls" aria-label="Menu filters">
-      <label>Meal<select value={meal} onChange={event => { setMeal(event.target.value as Meal); setSelected([]); setSideDishes({}); }}><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select></label>
-      <fieldset><legend>Food type</legend><button className={foodType === "Veg" ? "veg active" : "veg"} onClick={() => { setFoodType("Veg"); setSelected([]); setSideDishes({}); }}>Veg</button><button className={foodType === "Non-Veg" ? "nonveg active" : "nonveg"} onClick={() => { setFoodType("Non-Veg"); setSelected([]); setSideDishes({}); }}>Non-Veg</button></fieldset>
+      <label>Meal<select value={meal} onChange={event => setMeal(event.target.value as Meal)}><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select></label>
+      <fieldset><legend>Food type</legend><button className={foodType === "Veg" ? "veg active" : "veg"} onClick={() => setFoodType("Veg")}>Veg</button><button className={foodType === "Non-Veg" ? "nonveg active" : "nonveg"} onClick={() => setFoodType("Non-Veg")}>Non-Veg</button></fieldset>
       <label>Guest quantity<input type="number" min="50" value={guests} onChange={event => setGuests(Math.max(0, Number(event.target.value)))} /></label>
     </section>
-    <section className="menuContent"><div className="menuItems"><div className="menuHeading"><p>{meal} · {foodType}</p><h2>Choose your items</h2><span>{foodType === "Veg" ? "Green items are vegetarian." : "Red items are non-vegetarian."}</span></div>{categories.map(category => { const rows = items.filter(item => item.category === category); return rows.length ? <section className="menuCategory" key={category}><h3>{category}</h3><div>{rows.map(item => <article className={item.type === "Veg" ? "vegItem" : "nonvegItem"} key={item.id}><label><input type="checkbox" checked={selected.includes(item.id)} onChange={() => toggle(item)} /><span><b>{item.name}</b><small>{item.type} · Rate on request</small></span></label>{selected.includes(item.id) && item.sideDishes && <div className="sideDishes"><strong>Choose side dishes</strong>{item.sideDishes.map(dish => <label key={dish}><input type="checkbox" checked={sideDishes[item.id]?.includes(dish) ?? false} onChange={() => toggleSideDish(item.id, dish)} />{dish}</label>)}</div>}</article>)}</div></section> : null; })}</div>
-      <aside className="menuSummary"><p>Your selection</p><h2>{guests || 0} guests</h2><span>{meal} · {foodType}</span><hr/>{chosen.length ? <ul>{chosen.map(item => <li key={item.id}><b>{item.name}</b>{sideDishes[item.id]?.length ? <small>{sideDishes[item.id].join(", ")}</small> : null}</li>)}</ul> : <p className="empty">Choose items from the menu to see them here.</p>}<button onClick={prepareEnquiry}>Prepare menu enquiry →</button>{message && <pre role="status">{message}</pre>}<small>Final rates and availability are confirmed by SS FOODS.</small></aside>
+    <section className="menuContent"><div className="menuItems"><div className="menuHeading"><p>{meal} · {foodType}</p><h2>Choose your items</h2><span>{foodType === "Veg" ? "Green items are vegetarian." : "Red items are non-vegetarian."}</span></div>{categories.map(category => { const rows = items.filter(item => categoryMatches(item.category, category)); return rows.length ? <section className={category === "Main Course" ? "menuCategory mainCourse" : "menuCategory"} key={category}><h3>{category}</h3><div>{rows.map(item => <article className={item.type === "Veg" ? "vegItem" : "nonvegItem"} key={item.id}><img className="menuItemPhoto" src={menuImage(item)} alt={item.name} /><label><input type="checkbox" checked={selected.includes(item.id)} onChange={() => toggle(item)} /><span><b>{item.name}</b><small>{item.rate ? `₹${item.rate} / person` : "Rate on request"}</small></span></label></article>)}</div></section> : null; })}</div>
+      <aside className="menuSummary"><p>Your selection</p><h2>{guests || 0} guests</h2><span>{meal} · {foodType}</span><strong className="selectionTotal">Total items: {chosen.length}</strong><div className="selectionAmount"><strong>Total amount (1 person): {allPriced ? `₹${totalAmount.toLocaleString("en-IN")}` : "Rate on request"}</strong><p>Estimated total for {guests} guests: {allPriced && guests >= 50 ? `₹${(totalAmount * guests).toLocaleString("en-IN")}` : "Quotation required"}</p><small>Taxes and service charges are confirmed separately.</small></div><hr/>{chosen.length ? <ul>{chosen.map((item, index) => <li key={item.id}><b>{index + 1}. {item.name}</b><button type="button" className="removeSelection" onClick={() => toggle(item)} aria-label={`Remove ${item.name}`}>×</button>{sideDishes[item.id]?.length ? <small>{sideDishes[item.id].join(", ")}</small> : null}</li>)}</ul> : <p className="empty">Choose items from the menu to see them here.</p>}<button onClick={prepareEnquiry}>Prepare menu enquiry →</button>{message && <pre role="status">{message}</pre>}<small>Final rates and availability are confirmed by SS FOODS.</small></aside>
     </section>
   </main>;
 }
