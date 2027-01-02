@@ -137,6 +137,19 @@ export function BookingWorkspace({ view = "dashboard" }: { view?: "dashboard" | 
       .catch(() => setMessage("Unable to load booking for editing"));
   }, [staff, view]);
   useEffect(() => {
+    if (view !== "manager" || staff?.role !== "admin") return;
+    const bookingId = Number(new URLSearchParams(window.location.search).get("bill"));
+    if (!Number.isInteger(bookingId) || bookingId <= 0) return;
+    fetch(`/api/admin/bookings/${bookingId}`)
+      .then(async (response) => ({ ok: response.ok, data: await readJson(response) }))
+      .then(({ ok, data }) => {
+        if (!ok || !data.booking) { setMessage(typeof data.error === "string" ? data.error : "Unable to open updated bill"); return; }
+        setCustomerBill(data.booking as Booking);
+        window.history.replaceState(null, "", "/admin/bookings");
+      })
+      .catch(() => setMessage("Unable to open updated bill"));
+  }, [staff, view]);
+  useEffect(() => {
     const dateInput = document.querySelector<HTMLInputElement>('input[name="bookingDate"]');
     if (dateInput) {
       const now = new Date();
@@ -172,9 +185,13 @@ export function BookingWorkspace({ view = "dashboard" }: { view?: "dashboard" | 
       const data = await readJson(response);
       if (!response.ok || !data.booking) { setMessage(typeof data.error === "string" ? data.error : "Unable to save booking. Please try again."); return; }
       const savedBooking = data.booking as Booking;
-      const contactDownloaded = !editing && downloadBookingContact(savedBooking);
-      openWhatsAppReport(editing ? "BOOKING UPDATED" : "NEW BOOKING", savedBooking);
-      form.reset(); setEditing(null); setSelectedLocation(null); setBillOverride(null); setMessage(`${editing ? "Booking updated. WhatsApp report opened." : contactDownloaded ? "Booking saved. Contact file downloaded and WhatsApp report opened. Attach the .vcf file in WhatsApp, then press Send." : "Booking saved and WhatsApp report opened, but the contact file could not be created because the phone number is invalid."} ${calendarSyncMessage(data.calendarSync)}`); load();
+      if (editing) {
+        window.location.assign(`/admin/bookings?bill=${savedBooking.id}`);
+        return;
+      }
+      const contactDownloaded = downloadBookingContact(savedBooking);
+      openWhatsAppReport("NEW BOOKING", savedBooking);
+      form.reset(); setEditing(null); setSelectedLocation(null); setBillOverride(null); setMessage(`${contactDownloaded ? "Booking saved. Contact file downloaded and WhatsApp report opened. Attach the .vcf file in WhatsApp, then press Send." : "Booking saved and WhatsApp report opened, but the contact file could not be created because the phone number is invalid."} ${calendarSyncMessage(data.calendarSync)}`); load();
     } catch {
       setMessage("Unable to contact the booking service. Please try again.");
     } finally {
@@ -340,11 +357,11 @@ export function BookingWorkspace({ view = "dashboard" }: { view?: "dashboard" | 
 
   if (view === "form") return <main className="adminPage bookingFormPage">
     <header className="adminHeader"><div><p className="kicker">Aishwarya Party Hall</p><h1>{editing ? "Edit Booking" : "Hall Booking"}</h1><p className="staffRole">Booking details, customer payment and function schedule</p></div><div className="adminHeaderActions bookingAdminNav"><a className="currentNavLink" href="/admin/bookings/new">Hall Booking</a><a href="/admin/bookings">Booking Manager</a>{staff.role === "admin" && <><a href="/admin/financial">Expenses &amp; Revenue</a><a href="/admin/reports/bookings">Booking Financial Details</a></>}<a href="/admin/financial/profit-loss">Profit &amp; Loss</a><a href="/admin">Admin Home</a></div></header>
-    {staff.role === "admin" ? <section className="adminGrid centeredBookingForm"><form key={editing?.id ?? "new"} className="adminForm" onSubmit={submit}><h2>{editing ? "Update booking record" : "New confirmed booking"}</h2><fieldset className="hallBookingGroup"><legend>Customer Details</legend>
+    {staff.role === "admin" ? <section className="adminGrid centeredBookingForm"><form key={editing?.id ?? "new"} className="adminForm" onSubmit={submit} onInvalid={(event) => { const field = event.target; if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) setMessage(`Please check ${field.name}: ${field.validationMessage}`); }}><h2>{editing ? "Update booking record" : "New confirmed booking"}</h2><fieldset className="hallBookingGroup"><legend>Customer Details</legend>
 {!editing && <div className="oldCustomerLookup"><label htmlFor="old-customer-search">Old Customer — search by name, bill no. or phone no.</label><input id="old-customer-search" type="search" value={customerLookup} onChange={(event) => setCustomerLookup(event.target.value)} placeholder="Enter customer name, bill number or phone" autoComplete="off" />{customerLookupTerm && <div className="oldCustomerResults" role="listbox" aria-label="Matching old customers">{customerMatches.map((item) => <button type="button" role="option" aria-selected="false" key={item.id} onClick={(event) => { const form = event.currentTarget.closest("form"); if (!form) return; for (const [name, value] of [["customerName", item.customerName], ["address", item.address ?? ""], ["mobile", item.mobile], ["mobile2", item.mobile2 ?? ""]]) { const input = form.elements.namedItem(name); if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) { input.value = value; input.dispatchEvent(new Event("input", { bubbles: true })); } } setCustomerLookup(""); }}>{item.customerName} · {item.billNo || "No bill no."}<small>{item.mobile}{item.address ? ` · ${item.address}` : ""}</small></button>)}{!customerMatches.length && <p>No old customers found.</p>}</div>}<small>Choose a past booking to fill the customer name, address and phone numbers.</small></div>}
 <label>Name<input name="customerName" required defaultValue={editing?.customerName} autoComplete="name" /></label>
 <label>Address<textarea name="address" rows={3} defaultValue={editing?.address ?? ""} autoComplete="street-address" /></label>
-<div className="formRow"><label>Mobile Number 1<input name="mobile" required type="tel" pattern="[+]?[0-9]{10,13}" defaultValue={editing?.mobile} autoComplete="tel" /></label><label>Mobile Number 2 (optional)<input name="mobile2" type="tel" pattern="[+]?[0-9]{10,13}" defaultValue={editing?.mobile2 ?? ""} /></label></div>
+<div className="formRow"><label>Mobile Number 1<input name="mobile" required type="tel" pattern={"\\+?[0-9]{10,13}"} defaultValue={editing?.mobile} autoComplete="tel" /></label><label>Mobile Number 2 (optional)<input name="mobile2" type="tel" pattern={"\\+?[0-9]{10,13}"} defaultValue={editing?.mobile2 ?? ""} /></label></div>
 </fieldset>
 <fieldset className="hallBookingGroup"><legend>Function Details</legend>
 <div className="formRow"><label>Location<select name="location" value={selectedLocation ?? editing?.location ?? "Padi"} onChange={(event) => { setSelectedLocation(event.target.value); if (!editing) setBillOverride(null); }}><option>Padi</option><option>Korattur</option></select></label><label>Booking Date<input type="date" name="bookingDate" required value={scheduleDate || editing?.bookingDate || ""} onChange={(event) => setScheduleDate(event.target.value)} /></label></div>

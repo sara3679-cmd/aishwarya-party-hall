@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createCustomerBill, customerWhatsAppNumber, type CustomerBillBooking } from "../../lib/booking-bill-image";
 import "./customer-bill-preview.css";
 
-export function CustomerBillPreview({ booking, onClose }: { booking: CustomerBillBooking; onClose: () => void }) {
+export function CustomerBillPreview({ booking, onClose }: { booking: CustomerBillBooking & { id: number }; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
@@ -28,7 +28,7 @@ export function CustomerBillPreview({ booking, onClose }: { booking: CustomerBil
     } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to open WhatsApp."); }
   }
   return <dialog ref={dialog} className="customerBillDialog" onCancel={onClose} aria-labelledby="customer-bill-title">
-    <div className="customerBillToolbar"><h2 id="customer-bill-title">Customer bill · {booking.billNo}</h2><button onClick={onClose}>Close</button></div>
+    <div className="customerBillToolbar"><h2 id="customer-bill-title">Customer bill · {booking.billNo}</h2><a href={`/admin/bookings/new?editBooking=${booking.id}`}>Edit bill</a><button onClick={onClose}>Close</button></div>
     <p>To: {booking.customerName} · {booking.mobile}</p>
     {booking.location === "Padi" && <p>Live CCTV username: <b>{booking.billNo}</b> · Temporary password: <b>{booking.cctvPassword || "Pending"}</b></p>}
     <p>Download the bill and open the customer’s WhatsApp chat. Attach the downloaded image and press Send.</p>
