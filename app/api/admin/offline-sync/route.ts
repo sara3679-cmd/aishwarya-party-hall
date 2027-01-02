@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     const [bookingCommentColumns] = await connection.query<mysql.RowDataPacket[]>(
       "SELECT COUNT(*) AS column_count FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bookings' AND COLUMN_NAME = 'comment'",
     );
-    if (Number(bookingCommentColumns[0]?.column_count ?? 0) === 0) await connection.query("ALTER TABLE bookings ADD COLUMN comment TEXT NOT NULL DEFAULT ''");
+    if (Number(bookingCommentColumns[0]?.column_count ?? 0) === 0) await connection.query("ALTER TABLE bookings ADD COLUMN comment VARCHAR(1000) NOT NULL DEFAULT ''");
     await connection.query(`CREATE TABLE IF NOT EXISTS offline_sync_backups (
       id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
       synced_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
