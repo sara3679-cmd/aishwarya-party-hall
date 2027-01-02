@@ -50,6 +50,7 @@ export async function POST(request: Request) {
     const startTime = payload.startTime?.trim();
     const endTime = payload.endTime?.trim();
     const billNo = payload.billNo?.trim();
+    const comment = (payload.comment ?? "").trim().slice(0, 1000);
     const functionName = payload.functionName ? titleCase(payload.functionName) : "";
     const customerName = payload.customerName ? titleCase(payload.customerName) : "";
     const mobile = payload.mobile?.replace(/\s+/g, "").trim();
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
       endTime,
       billNo,
       functionName,
+      comment,
       customerName,
       mobile,
       mobile2: mobile2 ?? "",

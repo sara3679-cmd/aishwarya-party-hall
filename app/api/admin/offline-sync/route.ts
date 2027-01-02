@@ -76,8 +76,8 @@ export async function POST(request: Request) {
     await connection.query("DELETE FROM bookings");
 
     for (const row of payload.data.bookings) await connection.execute(
-      "INSERT INTO bookings (id, location, booking_date, start_time, end_time, bill_no, function_name, customer_name, mobile, amount, advance_received, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [row.id, row.location, row.bookingDate, row.startTime, row.endTime, row.billNo ?? "", row.functionName, row.customerName, row.mobile, row.amount ?? 0, row.advanceReceived ?? 0, row.status ?? "confirmed", row.createdAt],
+      "INSERT INTO bookings (id, location, booking_date, start_time, end_time, bill_no, function_name, booking_comment, customer_name, mobile, amount, advance_received, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [row.id, row.location, row.bookingDate, row.startTime, row.endTime, row.billNo ?? "", row.functionName, row.comment ?? "", row.customerName, row.mobile, row.amount ?? 0, row.advanceReceived ?? 0, row.status ?? "confirmed", row.createdAt],
     );
     for (const row of payload.data.expenses) await connection.execute(
       "INSERT INTO expenses (id, order_id, expense_date, location, category, description, amount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

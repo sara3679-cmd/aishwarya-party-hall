@@ -60,6 +60,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   const startTime = payload.startTime?.trim();
   const endTime = payload.endTime?.trim();
   const billNo = payload.billNo?.trim();
+  const comment = (payload.comment ?? "").trim().slice(0, 1000);
   const functionName = payload.functionName ? titleCase(payload.functionName) : "";
   const customerName = payload.customerName ? titleCase(payload.customerName) : "";
   const mobile = payload.mobile?.replace(/\s+/g, "").trim();
@@ -84,7 +85,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   )).limit(1);
   if (cancelledExactSlot) await db.delete(bookings).where(eq(bookings.id, cancelledExactSlot.id));
 
-  await db.update(bookings).set({ location: location as "Padi" | "Korattur", bookingDate, startTime, endTime, billNo, functionName, customerName, mobile, mobile2, address, amount: Math.round(amount), advanceReceived: Math.round(advanceReceived) }).where(eq(bookings.id, bookingId));
+  await db.update(bookings).set({ location: location as "Padi" | "Korattur", bookingDate, startTime, endTime, billNo, functionName, comment, customerName, mobile, mobile2, address, amount: Math.round(amount), advanceReceived: Math.round(advanceReceived) }).where(eq(bookings.id, bookingId));
   const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
   return Response.json({ booking });
 }

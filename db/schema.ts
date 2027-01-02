@@ -8,6 +8,7 @@ export const bookings = mysqlTable("bookings", {
   endTime: varchar("end_time", { length: 5 }).notNull(),
   billNo: varchar("bill_no", { length: 100 }).notNull().default(""),
   functionName: varchar("function_name", { length: 255 }).notNull(),
+  comment: varchar("booking_comment", { length: 1000 }).notNull().default(""),
   customerName: varchar("customer_name", { length: 255 }).notNull(),
   mobile: varchar("mobile", { length: 64 }).notNull(),
   mobile2: varchar("mobile2", { length: 64 }).notNull().default(""),
